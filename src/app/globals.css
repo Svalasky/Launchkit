@@ -81,7 +81,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lk-warm-accent)
 .export-control { position: relative; }
 .export-control .export-button { cursor: pointer; }
 .export-control .export-button:disabled { cursor: progress; }
-.export-feedback { position: absolute; z-index: 6; top: calc(100% + 8px); right: 0; width: max-content; max-width: 280px; padding: 8px 10px; border: 1px solid var(--lk-border); border-radius: 4px; background: var(--lk-surface); color: var(--lk-text); font-size: 10px; box-shadow: 0 4px 14px rgb(25 25 25 / 8%); }
+.export-feedback { position: absolute; z-index: 6; top: calc(100% + 8px); right: 0; width: max-content; max-width: 280px; padding: 8px 10px; border: 1px solid var(--lk-border); border-radius: 4px; background: var(--lk-surface); color: var(--lk-text); font-size: 10px; pointer-events: none; box-shadow: 0 4px 14px rgb(25 25 25 / 8%); }
 .export-feedback-error { border-color: #dfc5c0; background: #fffaf8; color: #7d332b; }
 .save-status { display: inline-flex; min-width: 81px; align-items: center; gap: 6px; color: var(--lk-muted); font-size: 10px; white-space: nowrap; }
 .save-status-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #64866d; }
@@ -105,6 +105,29 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lk-warm-accent)
 .editor-group { margin-bottom: 22px; }
 .editor-group > h3 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--lk-border); color: var(--lk-muted); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .editor-group-fields { display: grid; gap: 13px; }
+.template-card-list { display: grid; gap: 8px; }
+.template-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr) 18px; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 1px solid var(--lk-border); border-radius: 7px; background: var(--lk-surface); color: var(--lk-text); cursor: pointer; text-align: left; transition: border-color .15s ease, background .15s ease; }
+.template-card:hover { border-color: #aaa99f; background: #fafaf8; }
+.template-card:focus-visible { outline: 2px solid var(--lk-warm-accent); outline-offset: 2px; }
+.template-card.is-selected { border-color: var(--lk-text); background: #f5f5f1; }
+.template-card-thumbnail { position: relative; display: block; height: 48px; overflow: hidden; border: 1px solid var(--lk-border); border-radius: 4px; background: #f5f5f2; }
+.template-card-thumbnail i, .template-card-thumbnail b, .template-card-thumbnail em { position: absolute; display: block; }
+.template-card-thumbnail i { top: 8px; left: 8px; width: 30px; height: 4px; background: #252525; }
+.template-card-thumbnail b { top: 17px; left: 8px; width: 42px; height: 3px; background: #a9aaa3; box-shadow: 0 7px 0 #d1d1ca; }
+.template-card-thumbnail em { right: 8px; bottom: 7px; width: 15px; height: 8px; border: 1px solid #8b8c84; background: #fff; }
+.template-card-thumbnail-saas { background: #eef1f0; }
+.template-card-thumbnail-saas i { width: 20px; height: 20px; border-radius: 3px; background: #303c3c; }
+.template-card-thumbnail-saas b { top: 11px; left: 34px; width: 22px; height: 3px; background: #657271; box-shadow: 0 7px 0 #aeb9b5; }
+.template-card-thumbnail-saas em { right: 8px; bottom: 8px; width: 48px; height: 10px; border: 0; background: #c9d5d0; }
+.template-card-thumbnail-studio { background: #f1eee8; }
+.template-card-thumbnail-studio i { top: 7px; left: 8px; width: 47px; height: 5px; background: #392f29; transform: rotate(-5deg); }
+.template-card-thumbnail-studio b { top: 22px; left: 8px; width: 26px; height: 16px; background: #a58b70; }
+.template-card-thumbnail-studio em { right: 8px; bottom: 8px; width: 22px; height: 22px; border: 0; background: #d4c5b4; }
+.template-card-copy { min-width: 0; display: grid; gap: 2px; }
+.template-card-copy strong { font-size: 11px; font-weight: 700; }
+.template-card-copy span { color: var(--lk-muted); font-size: 9px; line-height: 1.35; }
+.template-card-check { display: grid; width: 17px; height: 17px; place-items: center; border: 1px solid var(--lk-border); border-radius: 50%; color: transparent; font-size: 10px; }
+.template-card.is-selected .template-card-check { border-color: var(--lk-text); background: var(--lk-text); color: white; }
 .editor-field { min-width: 0; display: grid; gap: 5px; }
 .editor-field-label { color: var(--lk-text); font-size: 10px; font-weight: 600; }
 .editor-field-hint { color: var(--lk-muted); font-size: 9px; line-height: 1.5; }

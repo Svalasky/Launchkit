@@ -70,10 +70,26 @@ test("template switching preserves edited content", async ({ page }) => {
   await page.getByRole("button", { name: "Hero", exact: true }).click();
   await page.getByLabel("Headline").fill("Preserved content");
   await page.getByRole("button", { name: "General", exact: true }).click();
-  await page.getByLabel("Page composition").selectOption("modern-saas");
+  await page.getByRole("button", { name: /Modern SaaS/ }).click();
   await expect(page.locator(".preview-viewport")).toContainText("Preserved content");
-  await page.getByLabel("Page composition").selectOption("creative-studio");
+  await page.getByRole("button", { name: /Creative Studio/ }).click();
   await expect(page.locator(".preview-viewport")).toContainText("Preserved content");
+});
+
+test("template cards discover, select, and persist", async ({ page }) => {
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  const cards = page.locator(".template-card");
+  await expect(cards).toHaveCount(3);
+  for (const template of ["Minimalist", "Modern SaaS", "Creative Studio"]) {
+    await expect(page.getByRole("button", { name: new RegExp(template) })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(template) }).click();
+    await expect(page.locator(".template-card.is-selected")).toContainText(template);
+    await expect(page.locator(".preview-viewport")).toBeVisible();
+  }
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 2_000 });
+  await page.reload();
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await expect(page.locator(".template-card.is-selected")).toContainText("Creative Studio");
 });
 
 test("viewport controls expose required sizes", async ({ page }) => {
@@ -101,9 +117,8 @@ test("export control reports download", async ({ page }) => {
 
 test("all templates export from the browser", async ({ page }) => {
   await page.getByRole("button", { name: "General", exact: true }).click();
-  const templateSelect = page.getByLabel("Page composition");
   for (const template of ["minimalist", "modern-saas", "creative-studio"]) {
-    await templateSelect.selectOption(template);
+    await page.locator(`[data-template="${template}"]`).click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: /Export|Exported/, exact: true }).click();
     const download = await downloadPromise;
@@ -116,9 +131,8 @@ test("template visual audit screenshots", async ({ page }, testInfo) => {
   const previewWidth = testInfo.project.name === "desktop" ? 1440 : testInfo.project.name === "tablet" ? 768 : 375;
   await page.getByRole("button", { name: `${viewportLabel} preview`, exact: true }).click();
   await page.getByRole("button", { name: "General", exact: true }).click();
-  const templateSelect = page.getByLabel("Page composition");
   for (const template of ["minimalist", "modern-saas", "creative-studio"]) {
-    await templateSelect.selectOption(template);
+    await page.locator(`[data-template="${template}"]`).click();
     await expect(page.locator(`.preview-viewport .site-${template === "modern-saas" ? "saas" : template === "creative-studio" ? "studio" : "minimal"}`)).toBeVisible();
     await expect(page.locator(".preview-meta")).toContainText(`${previewWidth}px`);
     await page.screenshot({
@@ -134,7 +148,7 @@ test("exported ZIP opens independently with CSS, JS, navigation, and no console 
   try {
     await page.getByRole("button", { name: "General", exact: true }).click();
     for (const [template, rootName] of [["minimalist", "minimal"], ["modern-saas", "saas"], ["creative-studio", "studio"]]) {
-      await page.getByLabel("Page composition").selectOption(template);
+      await page.locator(`[data-template="${template}"]`).click();
       const downloadPromise = page.waitForEvent("download");
       await page.getByRole("button", { name: /Export|Exported/, exact: true }).click();
       const download = await downloadPromise;
