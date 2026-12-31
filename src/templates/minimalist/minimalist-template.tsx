@@ -14,7 +14,7 @@ export function MinimalistTemplate({ config }: { config: ProjectConfig }) {
       </section>
       <SocialProof config={config} />
       <Features config={config} numbered />
-      <Testimonial config={config} />
+      {config.testimonials.map((quote, index) => <Testimonial config={config} key={quote.id} quoteIndex={index} />)}
       <section className="minimal-pricing-intro" id="pricing"><p className="template-eyebrow">Room to grow</p><h2>Simple plans.<br />Thoughtful progress.</h2><a className="template-text-link" href="#faq">See what fits your work <span aria-hidden="true">↗</span></a></section>
       <section className="minimal-price-lines">{config.pricing.map((plan) => <article key={plan.id}><div><h3>{plan.name}</h3><p>{plan.description}</p></div><strong>{plan.price}<span> / {plan.period}</span></strong></article>)}</section>
       <Questions config={config} />

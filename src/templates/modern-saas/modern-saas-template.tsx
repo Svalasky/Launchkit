@@ -11,7 +11,7 @@ export function ModernSaasTemplate({ config }: { config: ProjectConfig }) {
       </section>
       <SocialProof config={config} />
       <Features config={config} />
-      <div className="saas-quote-wrap"><Testimonial config={config} /></div>
+      <div className="saas-quote-wrap">{config.testimonials.map((quote, index) => <Testimonial config={config} key={quote.id} quoteIndex={index} />)}</div>
       <section className="template-section saas-pricing" id="pricing"><div className="template-section-heading"><p className="template-eyebrow">Clear plans, no surprises</p><h2>Everything your team needs to move.</h2><p>Start with what fits today. Make room for more when you’re ready.</p></div><div className="template-price-grid">{config.pricing.map((plan) => <article className={`template-price ${plan.highlighted ? "is-highlighted" : ""}`} key={plan.id}><p className="template-price-name">{plan.name}{plan.highlighted && <span className="saas-recommended">MOST POPULAR</span>}</p><p className="template-price-amount">{plan.price}<span> / {plan.period}</span></p><p className="template-price-description">{plan.description}</p><a className={`template-cta ${plan.highlighted ? "is-primary" : "is-secondary"}`} href="#contact">{plan.ctaLabel}<span aria-hidden="true">↗</span></a><ul>{plan.features.map((item) => <li key={item}>{item}</li>)}</ul></article>)}</div></section>
       <Questions config={config} />
       <Footer config={config} />

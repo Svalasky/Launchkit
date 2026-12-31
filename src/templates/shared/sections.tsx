@@ -55,8 +55,8 @@ export function Pricing({ config }: { config: ProjectConfig }) {
   );
 }
 
-export function Testimonial({ config }: { config: ProjectConfig }) {
-  const quote = config.testimonials[0];
+export function Testimonial({ config, quoteIndex = 0 }: { config: ProjectConfig; quoteIndex?: number }) {
+  const quote = config.testimonials[quoteIndex % config.testimonials.length];
   return (
     <section className="template-quote" aria-label="Customer testimonial">
       <blockquote>“{quote.content}”</blockquote>

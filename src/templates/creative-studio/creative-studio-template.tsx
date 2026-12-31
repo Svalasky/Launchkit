@@ -10,7 +10,7 @@ export function CreativeStudioTemplate({ config }: { config: ProjectConfig }) {
       <section className="studio-features" id="features"><div className="studio-section-index">02 <span>What we believe</span></div><div className="studio-feature-content"><h2>Good work needs<br /><em>good space.</em></h2><div className="studio-feature-list">{config.features.map((feature, index) => <article key={feature.id}><span>0{index + 1}</span><div><h3>{feature.title}</h3><p>{feature.description}</p></div><span className="studio-feature-arrow" aria-hidden="true">↗</span></article>)}</div></div></section>
       <section className="studio-manifesto"><span>03 / A small reminder</span><p>Less noise.<br /><em>More meaning.</em></p><span>Make space for the work only you can do.</span></section>
       <section className="studio-pricing" id="pricing"><div className="studio-section-index">04 <span>Ways to begin</span></div><div><p className="template-eyebrow">A good place to start</p><h2>Choose your<br />own pace.</h2><div className="studio-price-list">{config.pricing.map((plan) => <article key={plan.id}><span>{plan.name}</span><div><strong>{plan.price}</strong><small>{plan.period}</small></div><p>{plan.description}</p><a href="#contact" aria-label={`${plan.ctaLabel} for ${plan.name}`}>↗</a></article>)}</div></div></section>
-      <div className="studio-testimonial"><span>05 / In their words</span><Testimonial config={config} /></div>
+      <div className="studio-testimonial"><span>05 / In their words</span>{config.testimonials.map((quote, index) => <Testimonial config={config} key={quote.id} quoteIndex={index} />)}</div>
       <Questions config={config} />
       <Footer config={config} />
     </main>
