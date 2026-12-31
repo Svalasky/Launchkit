@@ -26,6 +26,8 @@ service-account*.json
 .turbo/
 .vercel/
 coverage/
+test-results/
+playwright-report/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

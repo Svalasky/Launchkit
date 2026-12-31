@@ -57,7 +57,7 @@ export default function Home() {
           <div className="toolbar-actions">
             <ProjectPersistence />
             <div className="viewport-controls" aria-label="Preview viewport">
-              {viewports.map((item) => <button aria-pressed={viewport === item.id} className={`viewport-button ${viewport === item.id ? "is-selected" : ""}`} key={item.id} onClick={() => setViewport(item.id)} type="button"><ViewportIcon viewport={item.id} /><span>{item.label}</span></button>)}
+              {viewports.map((item) => <button aria-label={`${item.label} preview`} aria-pressed={viewport === item.id} className={`viewport-button ${viewport === item.id ? "is-selected" : ""}`} key={item.id} onClick={() => setViewport(item.id)} type="button"><ViewportIcon viewport={item.id} /><span>{item.label}</span></button>)}
             </div>
             <ExportControl />
           </div>

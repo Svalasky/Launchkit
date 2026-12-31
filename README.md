@@ -17,7 +17,6 @@ MVP capabilities:
 - Desktop/tablet/mobile preview.
 - Local project persistence.
 - Static HTML/CSS/JavaScript ZIP export.
-- JSON project export.
 
 LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend or paid API for MVP.
 
@@ -33,18 +32,29 @@ LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend 
 
 ## Development status
 
-Phases 1–5 are implemented: application foundation, configuration and templates, editor and live preview, local persistence, and static website ZIP export. Export validation and build checks are recorded in `CHANGELOG.md`.
+Phases 1–7 are implemented: application foundation, three templates, structured editing, responsive preview, local persistence, standalone website ZIP export, and browser-based product QA. JSON project export is not implemented.
 
 ## Local development
 
-After project initialization:
+Install dependencies and start the local app:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Use the package manager and scripts actually present in `package.json`. Do not assume these commands exist before setup.
+Open `http://localhost:3000` in a browser.
+
+## Browser tests
+
+Install Playwright Chromium once, then run browser tests:
+
+```bash
+npx playwright install chromium
+npm run test:browser
+```
+
+The browser suite tests desktop (`1440 × 900`), tablet (`768 × 1024`), and mobile (`375 × 812`). Screenshot artifacts and traces are generated under `test-results/` and are not committed.
 
 ## Product workflow
 
@@ -54,6 +64,14 @@ Use the package manager and scripts actually present in `package.json`. Do not a
 4. Preview responsive layouts.
 5. Export website ZIP.
 6. Deploy the extracted static website.
+
+The ZIP contains `launchkit-website/index.html`, `css/style.css`, `js/script.js`, and `README.txt`. Extract the archive, then open `index.html` or upload the folder to static hosting. External image URLs still require network access.
+
+## Known limitations
+
+- Exported fonts use system fallbacks; font files are not bundled.
+- Exported remote images are referenced by URL and are not downloaded into the ZIP.
+- Automated browser tests do not perform screenshot pixel comparisons or assistive-technology audits.
 
 ## License
 
