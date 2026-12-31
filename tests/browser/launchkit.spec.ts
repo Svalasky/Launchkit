@@ -69,11 +69,15 @@ test("features add and remove work", async ({ page }) => {
 test("template switching preserves edited content", async ({ page }) => {
   await page.getByRole("button", { name: "Hero", exact: true }).click();
   await page.getByLabel("Headline").fill("Preserved content");
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByLabel("Primary hex value").fill("#123456");
   await page.getByRole("button", { name: "General", exact: true }).click();
   await page.getByRole("button", { name: /Modern SaaS/ }).click();
   await expect(page.locator(".preview-viewport")).toContainText("Preserved content");
+  await expect(page.locator(".site-saas")).toHaveCSS("--site-primary", "#123456");
   await page.getByRole("button", { name: /Creative Studio/ }).click();
   await expect(page.locator(".preview-viewport")).toContainText("Preserved content");
+  await expect(page.locator(".site-studio")).toHaveCSS("--site-primary", "#123456");
 });
 
 test("template cards discover, select, and persist", async ({ page }) => {
@@ -86,10 +90,17 @@ test("template cards discover, select, and persist", async ({ page }) => {
     await expect(page.locator(".template-card.is-selected")).toContainText(template);
     await expect(page.locator(".preview-viewport")).toBeVisible();
   }
+  await expect(page.locator('[data-template="minimalist"]')).toContainText("Clean, elegant, and focused.");
+  await expect(page.locator('[data-template="modern-saas"]')).toContainText("Professional and conversion-focused.");
+  await expect(page.locator('[data-template="creative-studio"]')).toContainText("Bold, expressive, and editorial.");
+  const saasCard = page.locator('[data-template="modern-saas"]');
+  await saasCard.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".site-saas")).toBeVisible();
   await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 2_000 });
   await page.reload();
   await page.getByRole("button", { name: "General", exact: true }).click();
-  await expect(page.locator(".template-card.is-selected")).toContainText("Creative Studio");
+  await expect(page.locator(".template-card.is-selected")).toContainText("Modern SaaS");
 });
 
 test("viewport controls expose required sizes", async ({ page }) => {
