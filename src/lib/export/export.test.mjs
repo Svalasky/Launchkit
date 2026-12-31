@@ -23,6 +23,9 @@ test("HTML generation escapes content and includes semantic sections", () => {
   assert.match(html, /name="description"/);
   assert.match(html, /css\/style\.css/);
   assert.match(html, /js\/script\.js/);
+  assert.match(html, /Focus without friction/);
+  assert.doesNotMatch(html, /fricwtion/i);
+  assert.match(html, new RegExp(`© ${new Date().getFullYear()} Northstar`));
   for (const item of [...project.features, ...project.pricing, ...project.testimonials, ...project.faqs]) {
     const value = "content" in item ? item.content : item.title ?? item.question ?? item.name;
     assert.ok(html.includes(value));
@@ -43,14 +46,32 @@ test("CSS reflects theme and keeps three layout systems distinct", () => {
   assert.match(css, /\.site-minimal/);
   assert.match(css, /\.site-saas/);
   assert.match(css, /\.site-studio/);
-  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /@media\(max-width:800px\)/);
+  assert.match(css, /@media\(max-width:420px\)/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
 });
 
 test("JavaScript contains only local navigation and safe anchor interactions", () => {
   const script = generateJavaScript();
   assert.match(script, /aria-expanded/);
   assert.match(script, /scrollIntoView/);
+  assert.match(script, /prefers-reduced-motion/);
+  assert.match(script, /classList\.remove\('is-open'\)/);
   assert.doesNotMatch(script, /eval\(|new Function|<script/i);
+});
+
+test("HTML anchor targets and asset references resolve", () => {
+  const html = generateHtml(defaultProject);
+  const ids = new Set([...html.matchAll(/\sid="([^\"]+)"/g)].map((match) => match[1]));
+  const hrefs = [...html.matchAll(/\shref="(#[-\w]+)"/g)].map((match) => match[1].slice(1));
+  assert.deepEqual([...new Set(hrefs)].filter((id) => !ids.has(id)), []);
+  assert.equal((html.match(/href="css\/style\.css"/g) ?? []).length, 1);
+  assert.equal((html.match(/src="js\/script\.js"/g) ?? []).length, 1);
+  assert.ok(ids.has("top"));
+  assert.ok(ids.has("features"));
+  assert.ok(ids.has("pricing"));
+  assert.ok(ids.has("faq"));
+  assert.ok(ids.has("contact"));
 });
 
 test("filename and URL validation reject unsafe values", () => {
