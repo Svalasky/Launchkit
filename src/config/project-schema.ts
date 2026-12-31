@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const CURRENT_SCHEMA_VERSION = 1;
+
 const text = (max: number) => z.string().trim().min(1).max(max);
 const url = z.string().trim().min(1).max(2048).refine((value) => {
   if (value.startsWith("#") && value.length > 1) return true;
@@ -16,7 +18,7 @@ const stableId = z.string().trim().min(1).max(80).regex(/^[\w-]+$/);
 const ctaSchema = z.object({ label: text(60), url });
 
 export const projectConfigSchema = z.object({
-  schemaVersion: z.number().int().positive(),
+  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
   projectName: text(80),
   template: z.enum(["minimalist", "modern-saas", "creative-studio"]),
   brand: z.object({

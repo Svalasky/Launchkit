@@ -7,13 +7,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:storage": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/storage/project-storage.test.mjs",
+    "test": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/lib/storage/project-storage.test.mjs src/lib/export/export.test.mjs"
   },
   "dependencies": {
+    "jszip": "^3.10.2",
     "next": "^16.5.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "zod": "^4.1.13",
+    "zod": "^4.6.6",
     "zustand": "^5.1.1"
   },
   "devDependencies": {

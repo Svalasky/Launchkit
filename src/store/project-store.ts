@@ -4,6 +4,8 @@ import { defaultProject } from "@/data/default-project";
 import type { FAQItem, FeatureItem, PricingPlan, ProjectConfig, TemplateId, Testimonial } from "@/types/project-config";
 
 interface ProjectActions {
+  hydrateProject: (config: ProjectConfig) => void;
+  resetProject: () => void;
   updateProjectName: (projectName: string) => void;
   updateBrand: (patch: Partial<ProjectConfig["brand"]>) => void;
   updateHero: (patch: Partial<ProjectConfig["hero"]>) => void;
@@ -33,6 +35,8 @@ const makeId = (prefix: string) => `${prefix}-${globalThis.crypto.randomUUID()}`
 
 export const useProjectStore = create<ProjectStore>((set) => ({
   config: structuredClone(defaultProject),
+  hydrateProject: (config) => set({ config }),
+  resetProject: () => set({ config: structuredClone(defaultProject) }),
   updateProjectName: (projectName) => set((state) => ({ config: { ...state.config, projectName } })),
   updateBrand: (patch) => set((state) => ({ config: { ...state.config, brand: { ...state.config.brand, ...patch } } })),
   updateHero: (patch) => set((state) => ({ config: { ...state.config, hero: { ...state.config.hero, ...patch } } })),

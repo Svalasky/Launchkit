@@ -33,7 +33,7 @@ LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend 
 
 ## Development status
 
-Planning and specification approved. Implementation has not been started unless recorded in the changelog.
+Phases 1–5 are implemented: application foundation, configuration and templates, editor and live preview, local persistence, and static website ZIP export. Export validation and build checks are recorded in `CHANGELOG.md`.
 
 ## Local development
 

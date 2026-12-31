@@ -2,7 +2,7 @@
 
 All notable project changes should be recorded here.
 
-The project has not entered implementation yet.
+Implementation is in progress. Completed phase work is recorded below.
 
 ## [Unreleased]
 
@@ -22,3 +22,10 @@ The project has not entered implementation yet.
 - Initial export specification.
 - Initial development roadmap.
 - AI coding-agent instructions.
+
+### Implemented
+- Phase 1: Next.js foundation, design tokens, responsive application shell, and reusable controls.
+- Phase 2: validated ProjectConfig, default project, and three distinct template renderers.
+- Phase 3: Zustand editor state, structured controls, and live responsive preview.
+- Phase 4: validated LocalStorage persistence, debounced autosave, save status, and confirmed reset.
+- Phase 5: standalone HTML/CSS/JavaScript website ZIP export for all three templates.

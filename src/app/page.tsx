@@ -2,6 +2,8 @@
 
 import { EditorPanel } from "@/components/editor/editor-panel";
 import { TemplatePreview } from "@/components/preview/template-preview";
+import { ProjectPersistence } from "@/components/persistence/project-persistence";
+import { ExportControl } from "@/components/export/export-control";
 import { useProjectStore } from "@/store/project-store";
 import { useEditorStore, viewportWidths, type EditorPanel as EditorPanelId, type PreviewViewport } from "@/store/editor-store";
 
@@ -53,10 +55,11 @@ export default function Home() {
         <header className="toolbar">
           <div className="toolbar-project"><span className="toolbar-project-name">{config.projectName || "Untitled project"}</span><span aria-hidden="true" className="toolbar-divider">/</span><span>Live preview</span></div>
           <div className="toolbar-actions">
+            <ProjectPersistence />
             <div className="viewport-controls" aria-label="Preview viewport">
               {viewports.map((item) => <button aria-pressed={viewport === item.id} className={`viewport-button ${viewport === item.id ? "is-selected" : ""}`} key={item.id} onClick={() => setViewport(item.id)} type="button"><ViewportIcon viewport={item.id} /><span>{item.label}</span></button>)}
             </div>
-            <button className="export-button" disabled type="button">Export <span aria-hidden="true">↗</span></button>
+            <ExportControl />
           </div>
         </header>
         <div className="preview-workspace">

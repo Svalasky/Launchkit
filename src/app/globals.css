@@ -78,6 +78,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lk-warm-accent)
 .viewport-button.is-selected { border-color: var(--lk-border); background: var(--lk-surface); color: var(--lk-text); box-shadow: 0 1px 2px rgb(20 20 20 / 4%); }
 .export-button { min-height: 34px; display: inline-flex; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid var(--lk-text); border-radius: 5px; background: var(--lk-text); color: white; font-size: 10px; font-weight: 600; }
 .export-button:disabled { opacity: .48; }
+.export-control { position: relative; }
+.export-control .export-button { cursor: pointer; }
+.export-control .export-button:disabled { cursor: progress; }
+.export-feedback { position: absolute; z-index: 6; top: calc(100% + 8px); right: 0; width: max-content; max-width: 280px; padding: 8px 10px; border: 1px solid var(--lk-border); border-radius: 4px; background: var(--lk-surface); color: var(--lk-text); font-size: 10px; box-shadow: 0 4px 14px rgb(25 25 25 / 8%); }
+.export-feedback-error { border-color: #dfc5c0; background: #fffaf8; color: #7d332b; }
+.save-status { display: inline-flex; min-width: 81px; align-items: center; gap: 6px; color: var(--lk-muted); font-size: 10px; white-space: nowrap; }
+.save-status-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: #64866d; }
+.save-status-saving .save-status-dot { background: var(--lk-warm-accent); animation: save-pulse 1s ease-in-out infinite; }
+.save-status-failed .save-status-dot, .save-status-recovery .save-status-dot { background: #a44f45; }
+.save-status-ready .save-status-dot, .save-status-loading .save-status-dot { background: #aaa; }
+.reset-project-button { min-height: 30px; padding: 0 9px; border: 1px solid var(--lk-border); border-radius: 4px; background: transparent; color: var(--lk-muted); cursor: pointer; font: inherit; font-size: 9px; white-space: nowrap; }
+.reset-project-button:hover { border-color: #c49a92; color: #8d4037; }
+.persistence-message { position: absolute; z-index: 5; top: 55px; right: 180px; max-width: 340px; margin: 0; padding: 10px 12px; border: 1px solid #dfc5c0; border-radius: 5px; background: #fffaf8; color: #7d332b; font-size: 10px; line-height: 1.5; box-shadow: 0 4px 14px rgb(25 25 25 / 8%); }
+@keyframes save-pulse { 50% { opacity: .35; } }
 .preview-workspace { min-height: 0; overflow: auto; padding-top: 29px; }
 .preview-meta, .preview-caption { width: min(100%, 1440px); margin: 0 auto 12px; display: flex; justify-content: space-between; gap: 14px; color: var(--lk-muted); font-size: 10px; }
 .preview-meta { padding: 0 3px; text-transform: capitalize; }
@@ -349,6 +363,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--lk-warm-accent)
   .toolbar-project { max-width: 36%; flex-wrap: wrap; gap: 2px 6px; font-size: 9px; }
   .toolbar-project-name { max-width: 100%; }
   .toolbar-actions { gap: 6px; }
+  .save-status { min-width: 0; gap: 0; font-size: 0; }
+  .save-status-dot { width: 7px; height: 7px; flex-basis: 7px; }
+  .reset-project-button { min-height: 29px; padding: 0 6px; font-size: 8px; }
+  .persistence-message { top: 52px; right: 10px; max-width: calc(100vw - 24px); }
   .viewport-controls { gap: 1px; }
   .viewport-button { width: 29px; min-height: 29px; justify-content: center; padding: 0; }
   .viewport-button span { display: none; }

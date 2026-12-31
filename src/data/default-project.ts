@@ -1,8 +1,8 @@
-import type { ProjectConfig } from "@/types/project-config";
-import { projectConfigSchema } from "@/config/project-schema";
+import type { ProjectConfig } from "../types/project-config.ts";
+import { CURRENT_SCHEMA_VERSION, projectConfigSchema } from "../config/project-schema.ts";
 
 export const defaultProject: ProjectConfig = projectConfigSchema.parse({
-  schemaVersion: 1,
+  schemaVersion: CURRENT_SCHEMA_VERSION,
   projectName: "Northstar — Product launch",
   template: "minimalist",
   brand: {
