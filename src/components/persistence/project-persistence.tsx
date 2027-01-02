@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { clearProject, loadProject, migrateProject, saveProject } from "@/lib/storage/project-storage";
 import { useEditorStore } from "@/store/editor-store";
 import { useProjectStore } from "@/store/project-store";
-import { getAllImageAssetBlobs } from "@/lib/storage/asset-storage";
+import { clearImageAssets, getAllImageAssetBlobs } from "@/lib/storage/asset-storage";
 
 const SAVE_DEBOUNCE_MS = 500;
 
@@ -75,6 +75,12 @@ export function ProjectPersistence() {
     }
     recoveryLocked.current = false;
     resetProject();
+    const saved = saveProject(useProjectStore.getState().config);
+    if (!saved.ok) {
+      setSaveStatus("failed", saved.message);
+      return;
+    }
+    void clearImageAssets().catch((error: unknown) => setSaveStatus("failed", error instanceof Error ? error.message : "Project images could not be cleared."));
   }
 
   return (

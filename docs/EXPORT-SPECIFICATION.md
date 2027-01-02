@@ -34,7 +34,7 @@ launchkit-export/
 ├── js/
 │   └── script.js
 ├── assets/
-│   └── images/
+│   └── <stable-id>.<jpg|png|webp>
 └── README.txt
 ```
 
@@ -110,16 +110,16 @@ Use progressive enhancement where practical so content remains readable if JavaS
 
 ## 8. Asset policy
 
-MVP may reference valid HTTPS image URLs supplied by the user.
+MVP may reference valid HTTPS image URLs supplied by the user and bundle uploaded local JPEG, PNG, and WebP assets.
 
 Requirements:
 - Validate URL protocol.
 - Preserve references in exported HTML.
-- Do not claim external images are packaged locally.
+- Do not claim external images are packaged locally; local uploads are bundled under `assets/`.
 - Document external asset dependencies.
 - Do not bundle third-party assets without confirming redistribution rights.
 
-Local image upload and packaging may be added later.
+Local image bytes are stored in IndexedDB. Project JSON embeds base64 bytes for portable backup but JSON import is not supported.
 
 ## 9. Security and validation
 

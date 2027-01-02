@@ -63,6 +63,17 @@ export async function removeImageAsset(id: string): Promise<void> {
   }).finally(() => database.close());
 }
 
+export async function clearImageAssets(): Promise<void> {
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).clear();
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Images could not be cleared."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Image cleanup was interrupted."));
+  }).finally(() => database.close());
+}
+
 export async function getImageAssetBlobs(ids: string[]): Promise<Map<string, Blob>> {
   const entries = await Promise.all(ids.map(async (id) => [id, await getImageAssetBlob(id)] as const));
   return new Map(entries.filter((entry): entry is readonly [string, Blob] => Boolean(entry[1])));

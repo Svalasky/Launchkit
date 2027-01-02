@@ -184,6 +184,8 @@ Requirements:
 ### FR-08 — Image assets and gallery
 Users can upload JPEG, PNG, and WebP assets up to 5 MB each and 25 MB total. Assets persist in browser-local IndexedDB and are referenced by stable IDs. Hero image sliders and an optional accessible gallery carousel remain disabled unless configured. ZIP export bundles assets locally; JSON export embeds image bytes.
 
+Project JSON is portable backup output, not an import format. Remote image URLs remain external dependencies in exported websites.
+
 ## 7. Main user journey
 
 1. Open LAUNCHKIT.

@@ -34,7 +34,7 @@ LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend 
 
 ## Development status
 
-Phases 1–8 are implemented: application foundation, three templates, structured editing, responsive preview, local persistence, website ZIP and project JSON exports, image uploads, and gallery carousel. JSON import is not implemented.
+Phases 1–8.1 are implemented: application foundation, three templates, structured editing, responsive preview, local persistence, website ZIP and project JSON exports, image uploads, and carousels. JSON import is not implemented.
 
 ## Local development
 
@@ -78,6 +78,9 @@ The ZIP contains `launchkit-website/index.html`, `css/style.css`, `js/script.js`
 - Exported fonts use system fallbacks; font files are not bundled.
 - Exported remote images are referenced by URL and are not downloaded into the ZIP.
 - Automated browser tests do not perform screenshot pixel comparisons or assistive-technology audits.
+- JSON export is a portable backup only. LAUNCHKIT does not import JSON files.
+- Local uploads are bundled in ZIP exports. Remote image URLs remain network dependencies.
+- Browser storage can be cleared by the user or browser policy; keep project JSON backups for recovery.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 All notable project changes should be recorded here.
 
-Implementation is in progress. Completed phase work is recorded below.
+Implementation phases 1–8.1 are complete; Phase 9 release-readiness audit is in progress.
 
 ## [Unreleased]
 
@@ -14,6 +14,7 @@ Implementation is in progress. Completed phase work is recorded below.
 - JSON project configuration export.
 - LocalStorage persistence.
 - No backend or paid API in MVP.
+- Image uploads use IndexedDB; project JSON embeds base64 image bytes and does not support import.
 
 ### Documentation
 - Initial PRD.
@@ -29,3 +30,7 @@ Implementation is in progress. Completed phase work is recorded below.
 - Phase 3: Zustand editor state, structured controls, and live responsive preview.
 - Phase 4: validated LocalStorage persistence, debounced autosave, save status, and confirmed reset.
 - Phase 5: standalone HTML/CSS/JavaScript website ZIP export for all three templates.
+- Phase 6: editable project JSON export with validated project configuration.
+- Phase 7: desktop, tablet, and mobile browser QA, plus export regression coverage.
+- Phase 8: image uploads, IndexedDB persistence, hero/gallery carousels, portable JSON bytes, and ZIP-bundled local assets.
+- Phase 8.1: image persistence and export integrity QA; fixed replacement cleanup and lint warnings.

@@ -38,6 +38,7 @@ Preview Surface      HTML + CSS + JS
                     ZIP Download
 
 Project Store ---> LocalStorage Adapter
+ProjectConfig image refs ---> IndexedDB asset adapter
 ```
 
 ## 3. Recommended stack
@@ -50,6 +51,7 @@ Project Store ---> LocalStorage Adapter
 - Lucide React: icons.
 - JSZip: ZIP generation.
 - LocalStorage: local persistence.
+- IndexedDB: local image blob persistence; LocalStorage stores metadata and stable IDs only.
 
 Use compatible stable versions and commit the lockfile. Avoid adding dependencies without a clear need.
 
@@ -98,6 +100,7 @@ interface ProjectConfig {
     name: string;
     logoText: string;
     logoUrl?: string;
+    logoAssetId?: string;
     copyright: string;
   };
   theme: {
@@ -119,6 +122,7 @@ interface ProjectConfig {
     description: string;
     primaryCta: { label: string; url: string };
     secondaryCta?: { label: string; url: string };
+    imageAssetIds: string[];
   };
   features: FeatureItem[];
   socialProof: {
@@ -128,7 +132,12 @@ interface ProjectConfig {
   pricing: PricingPlan[];
   testimonials: Testimonial[];
   faqs: FAQItem[];
+  assets: ImageAssetRef[];
+  gallery: { enabled: boolean; items: GalleryItem[] };
 }
+
+interface ImageAssetRef { id: string; filename: string; mimeType: "image/jpeg" | "image/png" | "image/webp"; size: number; kind: "logo" | "hero" | "feature" | "gallery"; width: number; height: number; }
+interface GalleryItem { id: string; assetId: string; title?: string; caption?: string; }
 
 interface FeatureItem {
   id: string;
@@ -209,7 +218,7 @@ Avoid storing derived preview HTML in Zustand. Use selectors to reduce unnecessa
 
 ## 9. Persistence
 
-Storage key: `launchkit:project:v1`
+Storage key: `launchkit:project:v1` (key retained for compatibility; payload schema is v2)
 
 Provide a storage adapter with:
 - `save(config)`
@@ -223,6 +232,8 @@ Requirements:
 - Handle corrupted or outdated data gracefully.
 - Provide a default project.
 - Confirm before reset.
+- Keep image bytes in IndexedDB; reject missing blobs during export and clear blobs on reset.
+- Limit images to 5 MB each and 25 MB total.
 
 ## 10. Export engine
 
