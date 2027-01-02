@@ -213,6 +213,168 @@ test("gallery image upload persists, previews, and supports carousel navigation"
   expect(replacedAssetCount).toBe(2);
 });
 
+test("replacing logo and hero images keeps metadata, blobs, persistence, and exports aligned", async ({ page }) => {
+  const imageA = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n0sAAAAASUVORK5CYII=", "base64");
+  const imageB = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
+  const replaceAndVerify = async (label: string, first: string, second: string) => {
+    const input = page.getByLabel(label);
+    await input.setInputFiles({ name: first, mimeType: "image/png", buffer: imageA });
+    await expect(page.getByRole("button", { name: `Remove ${first}` })).toBeVisible();
+    await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}"));
+    const oldAsset = before.assets.find((asset: { filename: string }) => asset.filename === first);
+    await page.getByLabel(`Replace ${first}`).setInputFiles({ name: second, mimeType: "image/png", buffer: imageB });
+    await expect(page.getByRole("button", { name: `Remove ${second}` })).toBeVisible();
+    await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+    const after = await page.evaluate(async () => {
+      const config = JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}");
+      const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      try {
+        const records = await Promise.all(config.assets.map((asset: { id: string; filename: string; size: number }) => new Promise<{ id: string; filename: string; size: number; blobSize?: number }>((resolve, reject) => {
+          const request = db.transaction("assets", "readonly").objectStore("assets").get(asset.id);
+          request.onsuccess = () => resolve({ ...asset, blobSize: request.result?.blob?.size });
+          request.onerror = () => reject(request.error);
+        })));
+        const count = await new Promise<number>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+        return { config, records, count };
+      } finally { db.close(); }
+    });
+    expect(after.config.assets.some((asset: { id: string }) => asset.id === oldAsset.id)).toBe(false);
+    expect(after.records).toHaveLength(after.config.assets.length);
+    const replacement = after.records.find((asset: { filename: string }) => asset.filename === second);
+    expect(replacement).toMatchObject({ size: imageB.length, blobSize: imageB.length });
+    expect(after.count).toBe(after.config.assets.length);
+    await page.reload();
+    await page.getByRole("button", { name: label === "Brand logo image" ? "General" : "Hero", exact: true }).click();
+    await expect(page.getByRole("button", { name: `Remove ${second}` })).toBeVisible();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const zipPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: /Static Website ZIP/ }).click();
+    const zipDownload = await zipPromise;
+    const zipStream = await zipDownload.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of zipStream!) chunks.push(Buffer.from(chunk));
+    const zip = await JSZip.loadAsync(Buffer.concat(chunks));
+    const imageEntry = Object.values(zip.files).find((entry) => entry.name.endsWith(".png") && entry.name.includes("/assets/"));
+    expect(imageEntry).toBeTruthy();
+    expect(Buffer.from(await imageEntry!.async("nodebuffer"))).toEqual(imageB);
+    await page.reload();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const jsonPromise = page.waitForEvent("download");
+    await page.getByRole("menuitem", { name: /Project Configuration JSON/ }).click();
+    const jsonDownload = await jsonPromise;
+    const jsonStream = await jsonDownload.createReadStream();
+    const jsonChunks: Buffer[] = [];
+    for await (const chunk of jsonStream!) jsonChunks.push(Buffer.from(chunk));
+    const project = JSON.parse(Buffer.concat(jsonChunks).toString("utf8"));
+    const exportedReplacement = project.assets.find((asset: { filename: string }) => asset.filename === second);
+    expect(exportedReplacement).toBeTruthy();
+    expect(Buffer.from(exportedReplacement.data, "base64")).toEqual(imageB);
+  };
+
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await replaceAndVerify("Brand logo image", "logo-a.png", "logo-b.png");
+  await page.getByRole("button", { name: "Hero", exact: true }).click();
+  await replaceAndVerify("Hero images", "hero-a.png", "hero-b.png");
+});
+
+test("rapid image replacements keep only latest logo and hero bytes", async ({ page }) => {
+  const imageA = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n0sAAAAASUVORK5CYII=", "base64");
+  const imageB = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
+  const imageC = imageA;
+  for (const [panel, label] of [["General", "Brand logo image"], ["Hero", "Hero images"]]) {
+    await page.getByRole("button", { name: panel, exact: true }).click();
+    const input = page.getByLabel(label);
+    await input.setInputFiles({ name: `${panel}-a.png`, mimeType: "image/png", buffer: imageA });
+    await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+    await page.getByLabel(`Replace ${panel}-a.png`).setInputFiles({ name: `${panel}-b.png`, mimeType: "image/png", buffer: imageB });
+    await page.getByLabel(`Replace ${panel}-b.png`).setInputFiles({ name: `${panel}-c.png`, mimeType: "image/png", buffer: imageC });
+    await expect(page.getByRole("button", { name: `Remove ${panel}-c.png` })).toBeVisible();
+    await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+    const result = await page.evaluate(async () => {
+      const config = JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}");
+      const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+      try {
+        const records = await Promise.all(config.assets.map((asset: { id: string; filename: string; size: number }) => new Promise<{ filename: string; size: number; blobSize?: number }>((resolve, reject) => {
+          const request = db.transaction("assets", "readonly").objectStore("assets").get(asset.id);
+          request.onsuccess = () => resolve({ filename: asset.filename, size: asset.size, blobSize: request.result?.blob?.size });
+          request.onerror = () => reject(request.error);
+        })));
+        const count = await new Promise<number>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+        return { records, count };
+      } finally { db.close(); }
+    });
+    expect(result.records).toHaveLength(result.count);
+    const replacement = result.records.find((asset: { filename: string }) => asset.filename === `${panel}-c.png`);
+    expect(replacement).toMatchObject({ size: imageC.length, blobSize: imageC.length });
+    expect(result.records.some((asset: { filename: string }) => asset.filename === `${panel}-a.png` || asset.filename === `${panel}-b.png`)).toBe(false);
+    await page.reload();
+  }
+});
+
+test("gallery image replacement preserves gallery reference and export bytes", async ({ page }) => {
+  const imageA = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n0sAAAAASUVORK5CYII=", "base64");
+  const imageB = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
+  await page.getByRole("button", { name: "Gallery", exact: true }).click();
+  await page.getByLabel("Enable gallery").check();
+  await page.getByLabel("Gallery images").setInputFiles({ name: "gallery-a.png", mimeType: "image/png", buffer: imageA });
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  await page.getByLabel("Replace gallery-a.png").setInputFiles({ name: "gallery-b.png", mimeType: "image/png", buffer: imageB });
+  await expect(page.getByRole("button", { name: "Remove gallery-b.png" })).toBeVisible();
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}"));
+  expect(saved.gallery.items).toHaveLength(1);
+  expect(saved.gallery.items[0].assetId).toBe(saved.assets[0].id);
+  expect(saved.assets[0].filename).toBe("gallery-b.png");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: /Project Configuration JSON/ }).click();
+  const download = await downloadPromise;
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+  const project = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  expect(Buffer.from(project.assets[0].data, "base64")).toEqual(imageB);
+});
+
+test("failed image blob and metadata writes keep previous image usable", async ({ page }) => {
+  const imageA = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n0sAAAAASUVORK5CYII=", "base64");
+  const imageB = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  const input = page.getByLabel("Brand logo image");
+  await input.setInputFiles({ name: "stable-logo.png", mimeType: "image/png", buffer: imageA });
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+
+  await page.evaluate(() => {
+    const prototype = IDBObjectStore.prototype;
+    const original = prototype.put;
+    prototype.put = function (value: unknown, key?: IDBValidKey) {
+      if (value && typeof value === "object" && "blob" in value) {
+        prototype.put = original;
+        throw new Error("Simulated IndexedDB write failure.");
+      }
+      return original.call(this, value, key);
+    };
+  });
+  await page.getByLabel("Replace stable-logo.png").setInputFiles({ name: "failed-logo.png", mimeType: "image/png", buffer: imageB });
+  await expect(page.getByRole("button", { name: "Remove stable-logo.png" })).toBeVisible();
+  await expect(page.locator(".image-upload-error")).toContainText("Simulated IndexedDB write failure.");
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === "launchkit:project:v1") {
+        Storage.prototype.setItem = original;
+        throw new Error("Simulated metadata write failure.");
+      }
+      return original.call(this, key, value);
+    };
+  });
+  await page.getByLabel("Replace stable-logo.png").setInputFiles({ name: "failed-metadata.png", mimeType: "image/png", buffer: imageB });
+  await expect(page.locator(".image-upload-error")).toContainText("Simulated metadata write failure.");
+  const current = await page.evaluate(() => JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}"));
+  expect(current.assets.map((asset: { filename: string }) => asset.filename)).toContain("stable-logo.png");
+});
+
 test("all templates export from the browser", async ({ page }) => {
   await page.getByRole("button", { name: "General", exact: true }).click();
   for (const template of ["minimalist", "modern-saas", "creative-studio"]) {

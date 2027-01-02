@@ -13,6 +13,8 @@ interface ProjectActions {
   setTemplate: (template: TemplateId) => void;
   addImageAsset: (asset: ImageAssetRef) => void;
   updateImageAsset: (asset: ImageAssetRef) => void;
+  replaceImageAsset: (oldId: string, asset: ImageAssetRef) => boolean;
+  rollbackImageAssetReplacement: (newId: string, asset: ImageAssetRef) => void;
   removeImageAsset: (id: string) => void;
   setLogoAsset: (id?: string) => void;
   setHeroImages: (ids: string[]) => void;
@@ -55,6 +57,30 @@ export const useProjectStore = create<ProjectStore>((set) => ({
   setTemplate: (template) => set((state) => ({ config: { ...state.config, template } })),
   addImageAsset: (asset) => set((state) => ({ config: { ...state.config, assets: [...state.config.assets, asset] } })),
   updateImageAsset: (asset) => set((state) => ({ config: { ...state.config, assets: state.config.assets.map((item) => item.id === asset.id ? asset : item) } })),
+  replaceImageAsset: (oldId, asset) => {
+    let replaced = false;
+    set((state) => {
+      if (!state.config.assets.some((item) => item.id === oldId)) return state;
+      replaced = true;
+      return { config: {
+        ...state.config,
+        assets: [...state.config.assets.filter((item) => item.id !== oldId), asset],
+        brand: state.config.brand.logoAssetId === oldId ? { ...state.config.brand, logoAssetId: asset.id } : state.config.brand,
+        hero: { ...state.config.hero, imageAssetIds: state.config.hero.imageAssetIds.map((id) => id === oldId ? asset.id : id) },
+        features: state.config.features.map((feature) => feature.imageAssetId === oldId ? { ...feature, imageAssetId: asset.id } : feature),
+        gallery: { ...state.config.gallery, items: state.config.gallery.items.map((item) => item.assetId === oldId ? { ...item, assetId: asset.id } : item) },
+      } };
+    });
+    return replaced;
+  },
+  rollbackImageAssetReplacement: (newId, asset) => set((state) => ({ config: {
+    ...state.config,
+    assets: [...state.config.assets.filter((item) => item.id !== newId), asset],
+    brand: state.config.brand.logoAssetId === newId ? { ...state.config.brand, logoAssetId: asset.id } : state.config.brand,
+    hero: { ...state.config.hero, imageAssetIds: state.config.hero.imageAssetIds.map((id) => id === newId ? asset.id : id) },
+    features: state.config.features.map((feature) => feature.imageAssetId === newId ? { ...feature, imageAssetId: asset.id } : feature),
+    gallery: { ...state.config.gallery, items: state.config.gallery.items.map((item) => item.assetId === newId ? { ...item, assetId: asset.id } : item) },
+  } })),
   removeImageAsset: (id) => set((state) => ({ config: { ...state.config, assets: state.config.assets.filter((asset) => asset.id !== id), brand: state.config.brand.logoAssetId === id ? { ...state.config.brand, logoAssetId: undefined } : state.config.brand, hero: { ...state.config.hero, imageAssetIds: state.config.hero.imageAssetIds.filter((assetId) => assetId !== id) }, features: state.config.features.map((feature) => feature.imageAssetId === id ? { ...feature, imageAssetId: undefined } : feature), gallery: { ...state.config.gallery, items: state.config.gallery.items.filter((item) => item.assetId !== id) } } })),
   setLogoAsset: (id) => set((state) => ({ config: { ...state.config, brand: { ...state.config.brand, logoAssetId: id } } })),
   setHeroImages: (ids) => set((state) => ({ config: { ...state.config, hero: { ...state.config.hero, imageAssetIds: ids } } })),
