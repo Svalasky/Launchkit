@@ -1,5 +1,5 @@
 import type { ProjectConfig } from "@/types/project-config";
-import { Brand, Footer, Features, Questions, SocialProof, Testimonial } from "@/templates/shared/sections";
+import { Brand, Footer, Features, Questions, SocialProof, Testimonial, ProjectImages } from "@/templates/shared/sections";
 
 export function MinimalistTemplate({ config }: { config: ProjectConfig }) {
   return (
@@ -11,6 +11,7 @@ export function MinimalistTemplate({ config }: { config: ProjectConfig }) {
         <p className="minimal-description">{config.hero.description}</p>
         <div className="template-actions"><a className="template-cta is-primary" href={config.hero.primaryCta.url}>{config.hero.primaryCta.label}<span aria-hidden="true">↗</span></a>{config.hero.secondaryCta && <a className="template-text-link" href={config.hero.secondaryCta.url}>{config.hero.secondaryCta.label}</a>}</div>
         <div className="minimal-ornament" aria-hidden="true"><span /><span /><span /></div>
+        <ProjectImages config={config} />
       </section>
       <SocialProof config={config} />
       <Features config={config} numbered />

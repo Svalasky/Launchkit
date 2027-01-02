@@ -8,7 +8,7 @@ export const defaultProject: ProjectConfig = projectConfigSchema.parse({
   brand: {
     name: "Northstar",
     logoText: "northstar",
-    copyright: "© 2025 Northstar. Built with intention.",
+      copyright: "© 2025 Northstar. Built with intention.",
   },
   theme: {
     primary: "#233B35",
@@ -30,7 +30,7 @@ export const defaultProject: ProjectConfig = projectConfigSchema.parse({
     headline: "Make room for your next big idea.",
     description: "Northstar brings your plans, people, and progress into one considered workspace — so meaningful work can move without the noise.",
     primaryCta: { label: "Find your direction", url: "#pricing" },
-    secondaryCta: { label: "Explore the details", url: "#features" },
+      secondaryCta: { label: "Explore the details", url: "#features" },
   },
   features: [
     { id: "feature-focus", title: "Focus without friction", description: "Bring priorities into view and keep the important work moving, without another layer of busywork.", icon: "focus" },
@@ -49,9 +49,11 @@ export const defaultProject: ProjectConfig = projectConfigSchema.parse({
     { id: "quote-ada", name: "Ada Monroe", position: "Founder, Fieldwork Studio", content: "Northstar gave our team a shared sense of direction. We spend less time checking in and more time doing the work we set out to do." },
     { id: "quote-james", name: "James Okafor", position: "Product lead, Commonplace", content: "It feels considered in all the right ways. The clarity is immediate, and the tool never competes with the work itself." },
   ],
-  faqs: [
+    faqs: [
     { id: "faq-setup", question: "How long does it take to get started?", answer: "Most teams create their first workspace in a few minutes. Start with a simple plan, invite your collaborators, and refine the details as you go." },
     { id: "faq-change", question: "Can we change our plan later?", answer: "Yes. You can move between plans as your needs change. Your projects and workspace history stay in place." },
     { id: "faq-cancel", question: "Is there a long-term commitment?", answer: "No. Plans are billed monthly, and you can cancel any time from your workspace settings." },
-  ],
-});
+    ],
+    assets: [],
+    gallery: { enabled: false, items: [] },
+  });

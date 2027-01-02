@@ -4,9 +4,10 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const panels = ["General", "Hero", "Features", "Social Proof", "Pricing", "Testimonials", "FAQ", "Theme"];
+const panels = ["General", "Hero", "Features", "Social Proof", "Pricing", "Testimonials", "FAQ", "Gallery", "Theme"];
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -48,6 +49,7 @@ test("sidebar and preview scroll independently", async ({ page }) => {
 
 test("hero edit updates live preview and autosaves", async ({ page }) => {
   await page.getByRole("button", { name: "Hero", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Hero", exact: true })).toBeVisible();
   const headline = page.getByLabel("Headline");
   await headline.fill("Browser tested headline");
   await expect(page.locator(".preview-viewport")).toContainText("Browser tested headline");
@@ -121,9 +123,94 @@ test("reset restores default project", async ({ page }) => {
 test("export control reports download", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Static Website ZIP/ }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("northstar-product-launch.zip");
   await expect(page.locator(".export-feedback")).toContainText("Downloaded");
+});
+
+test("project JSON export downloads current validated configuration", async ({ page }, testInfo) => {
+  await page.getByRole("button", { name: "General", exact: true }).click();
+  await page.getByLabel("Project name").fill("Client Launch!");
+  await page.locator('[data-template="creative-studio"]').click();
+  await page.getByRole("button", { name: "Theme", exact: true }).click();
+  await page.getByLabel("Primary hex value").fill("#123456");
+  await page.getByRole("button", { name: "Hero", exact: true }).click();
+  await page.getByLabel("Headline").fill("JSON custom content");
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 2_000 });
+
+  await page.getByRole("button", { name: /Export/ }).click();
+  await expect(page.getByRole("menuitem", { name: /Project Configuration JSON/ })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("export-options.png"), animations: "disabled" });
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: /Project Configuration JSON/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("client-launch-project.json");
+  const stream = await download.createReadStream();
+  expect(stream).not.toBeNull();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+  const project = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  expect(project.template).toBe("creative-studio");
+  expect(project.hero.headline).toBe("JSON custom content");
+  expect(project.theme.primary).toBe("#123456");
+  expect(project.features[0].id).toBeTruthy();
+  expect(project).not.toHaveProperty("activePanel");
+  await expect(page.locator(".export-feedback")).toContainText("client-launch-project.json");
+});
+
+test("gallery image upload persists, previews, and supports carousel navigation", async ({ page }) => {
+  await page.getByRole("button", { name: "Gallery", exact: true }).click();
+  await page.getByLabel("Enable gallery").check();
+  const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/n0sAAAAASUVORK5CYII=", "base64");
+  await page.locator('.image-upload input[type="file"]').setInputFiles([
+    { name: "first.png", mimeType: "image/png", buffer: tinyPng },
+    { name: "second.png", mimeType: "image/png", buffer: tinyPng },
+  ]);
+  await expect(page.locator(".image-upload-previews figure")).toHaveCount(2);
+  await expect(page.locator(".preview-viewport .template-carousel")).toBeVisible();
+  await page.getByRole("button", { name: "Next image" }).click();
+  await expect(page.locator('.template-carousel button[aria-current="true"]')).toHaveAttribute("aria-label", "Show image 2");
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("launchkit:project:v1") ?? "{}"));
+  expect(saved.assets.map((asset: { id: string }) => asset.id)).toEqual(expect.arrayContaining(saved.gallery.items.map((item: { assetId: string }) => item.assetId)));
+  const blobs = await page.evaluate(async (ids: string[]) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    try { return await Promise.all(ids.map((id) => new Promise<{ id: string; exists: boolean }>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").get(id); request.onsuccess = () => resolve({ id, exists: request.result?.blob instanceof Blob }); request.onerror = () => reject(request.error); }))); }
+    finally { db.close(); }
+  }, saved.assets.map((asset: { id: string }) => asset.id));
+  expect(blobs.every((entry: { exists: boolean }) => entry.exists)).toBe(true);
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  await page.reload();
+  await page.getByRole("button", { name: "Gallery", exact: true }).click();
+  await expect(page.locator(".image-upload-previews figure")).toHaveCount(2);
+  await expect(page.locator(".preview-viewport .template-carousel")).toBeVisible();
+  const indexedDbImageCount = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    try { return await new Promise<number>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+    finally { db.close(); }
+  });
+  expect(indexedDbImageCount).toBe(2);
+  await page.getByRole("button", { name: "Remove first.png" }).click();
+  await expect(page.locator(".image-upload-previews figure")).toHaveCount(1);
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  const remainingAssetCount = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    try { return await new Promise<number>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+    finally { db.close(); }
+  });
+  expect(remainingAssetCount).toBe(1);
+  await page.getByRole("button", { name: "Hero", exact: true }).click();
+  await page.getByLabel("Hero images").setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: tinyPng });
+  await expect(page.locator(".image-upload-previews figure")).toHaveCount(1);
+  await expect(page.locator(".image-upload-previews figure figcaption")).toContainText("replacement.png");
+  await expect(page.locator(".save-status")).toContainText("Saved", { timeout: 5_000 });
+  const replacedAssetCount = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("launchkit-assets", 1); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    try { return await new Promise<number>((resolve, reject) => { const request = db.transaction("assets", "readonly").objectStore("assets").count(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); }); }
+    finally { db.close(); }
+  });
+  expect(replacedAssetCount).toBe(2);
 });
 
 test("all templates export from the browser", async ({ page }) => {
@@ -131,7 +218,8 @@ test("all templates export from the browser", async ({ page }) => {
   for (const template of ["minimalist", "modern-saas", "creative-studio"]) {
     await page.locator(`[data-template="${template}"]`).click();
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Export|Exported/, exact: true }).click();
+    await page.getByRole("button", { name: /Export/ }).click();
+    await page.getByRole("menuitem", { name: /Static Website ZIP/ }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe("northstar-product-launch.zip");
   }
@@ -161,7 +249,8 @@ test("exported ZIP opens independently with CSS, JS, navigation, and no console 
     for (const [template, rootName] of [["minimalist", "minimal"], ["modern-saas", "saas"], ["creative-studio", "studio"]]) {
       await page.locator(`[data-template="${template}"]`).click();
       const downloadPromise = page.waitForEvent("download");
-      await page.getByRole("button", { name: /Export|Exported/, exact: true }).click();
+      await page.getByRole("button", { name: /Export/ }).click();
+      await page.getByRole("menuitem", { name: /Static Website ZIP/ }).click();
       const download = await downloadPromise;
       const archive = await download.createReadStream();
       expect(archive).not.toBeNull();

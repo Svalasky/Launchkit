@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { projectConfigSchema } from "@/config/project-schema";
 import { defaultProject } from "@/data/default-project";
-import type { FAQItem, FeatureItem, PricingPlan, ProjectConfig, TemplateId, Testimonial } from "@/types/project-config";
+import type { FAQItem, FeatureItem, GalleryItem, ImageAssetRef, PricingPlan, ProjectConfig, TemplateId, Testimonial } from "@/types/project-config";
 
 interface ProjectActions {
   hydrateProject: (config: ProjectConfig) => void;
@@ -11,6 +11,17 @@ interface ProjectActions {
   updateHero: (patch: Partial<ProjectConfig["hero"]>) => void;
   updateTheme: (patch: Partial<ProjectConfig["theme"]>) => void;
   setTemplate: (template: TemplateId) => void;
+  addImageAsset: (asset: ImageAssetRef) => void;
+  updateImageAsset: (asset: ImageAssetRef) => void;
+  removeImageAsset: (id: string) => void;
+  setLogoAsset: (id?: string) => void;
+  setHeroImages: (ids: string[]) => void;
+  setFeatureImage: (featureId: string, assetId?: string) => void;
+  setGalleryEnabled: (enabled: boolean) => void;
+  addGalleryItem: (item: GalleryItem) => void;
+  updateGalleryItem: (id: string, patch: Partial<Pick<GalleryItem, "title" | "caption">>) => void;
+  removeGalleryItem: (id: string) => void;
+  moveGalleryItem: (id: string, direction: -1 | 1) => void;
   updateSocialProof: (patch: Partial<ProjectConfig["socialProof"]>) => void;
   updateFeature: (id: string, patch: Partial<Omit<FeatureItem, "id">>) => void;
   addFeature: () => void;
@@ -42,6 +53,17 @@ export const useProjectStore = create<ProjectStore>((set) => ({
   updateHero: (patch) => set((state) => ({ config: { ...state.config, hero: { ...state.config.hero, ...patch } } })),
   updateTheme: (patch) => set((state) => ({ config: { ...state.config, theme: { ...state.config.theme, ...patch } } })),
   setTemplate: (template) => set((state) => ({ config: { ...state.config, template } })),
+  addImageAsset: (asset) => set((state) => ({ config: { ...state.config, assets: [...state.config.assets, asset] } })),
+  updateImageAsset: (asset) => set((state) => ({ config: { ...state.config, assets: state.config.assets.map((item) => item.id === asset.id ? asset : item) } })),
+  removeImageAsset: (id) => set((state) => ({ config: { ...state.config, assets: state.config.assets.filter((asset) => asset.id !== id), brand: state.config.brand.logoAssetId === id ? { ...state.config.brand, logoAssetId: undefined } : state.config.brand, hero: { ...state.config.hero, imageAssetIds: state.config.hero.imageAssetIds.filter((assetId) => assetId !== id) }, features: state.config.features.map((feature) => feature.imageAssetId === id ? { ...feature, imageAssetId: undefined } : feature), gallery: { ...state.config.gallery, items: state.config.gallery.items.filter((item) => item.assetId !== id) } } })),
+  setLogoAsset: (id) => set((state) => ({ config: { ...state.config, brand: { ...state.config.brand, logoAssetId: id } } })),
+  setHeroImages: (ids) => set((state) => ({ config: { ...state.config, hero: { ...state.config.hero, imageAssetIds: ids } } })),
+  setFeatureImage: (featureId, assetId) => set((state) => ({ config: { ...state.config, features: state.config.features.map((feature) => feature.id === featureId ? { ...feature, imageAssetId: assetId } : feature) } })),
+  setGalleryEnabled: (enabled) => set((state) => ({ config: { ...state.config, gallery: { ...state.config.gallery, enabled } } })),
+  addGalleryItem: (item) => set((state) => ({ config: { ...state.config, gallery: { ...state.config.gallery, items: [...state.config.gallery.items, item] } } })),
+  updateGalleryItem: (id, patch) => set((state) => ({ config: { ...state.config, gallery: { ...state.config.gallery, items: state.config.gallery.items.map((item) => item.id === id ? { ...item, ...patch } : item) } } })),
+  removeGalleryItem: (id) => set((state) => ({ config: { ...state.config, gallery: { ...state.config.gallery, items: state.config.gallery.items.filter((item) => item.id !== id) } } })),
+  moveGalleryItem: (id, direction) => set((state) => { const items = [...state.config.gallery.items]; const index = items.findIndex((item) => item.id === id); const target = index + direction; if (index < 0 || target < 0 || target >= items.length) return state; [items[index], items[target]] = [items[target], items[index]]; return { config: { ...state.config, gallery: { ...state.config.gallery, items } } }; }),
   updateSocialProof: (patch) => set((state) => ({ config: { ...state.config, socialProof: { ...state.config.socialProof, ...patch } } })),
   updateFeature: (id, patch) => set((state) => ({ config: { ...state.config, features: state.config.features.map((item) => item.id === id ? { ...item, ...patch } : item) } })),
   addFeature: () => set((state) => state.config.features.length >= 12 ? state : ({ config: { ...state.config, features: [...state.config.features, { id: makeId("feature"), title: "New feature", description: "Describe what makes this valuable.", icon: "spark" }] } })),

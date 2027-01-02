@@ -27,6 +27,27 @@ export function generateJavaScript(): string {
       history.replaceState(null, '', href);
     });
   });
+
+  document.querySelectorAll('[data-carousel]').forEach((carousel) => {
+    const slides = [...carousel.querySelectorAll('.image-slide')];
+    const dots = [...carousel.querySelectorAll('[data-carousel-dot]')];
+    let index = 0;
+    const show = (next) => {
+      index = (next + slides.length) % slides.length;
+      slides.forEach((slide, slideIndex) => { slide.hidden = slideIndex !== index; });
+      dots.forEach((dot, dotIndex) => dotIndex === index ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
+    };
+    carousel.querySelector('[data-carousel-prev]')?.addEventListener('click', () => show(index - 1));
+    carousel.querySelector('[data-carousel-next]')?.addEventListener('click', () => show(index + 1));
+    dots.forEach((dot, dotIndex) => dot.addEventListener('click', () => show(dotIndex)));
+    let start;
+    carousel.addEventListener('touchstart', (event) => { start = event.touches[0]?.clientX; }, { passive: true });
+    carousel.addEventListener('touchend', (event) => {
+      const end = event.changedTouches[0]?.clientX;
+      if (start !== undefined && end !== undefined && Math.abs(end - start) > 40) show(index + (end < start ? 1 : -1));
+      start = undefined;
+    }, { passive: true });
+  });
 })();
 `;
 }

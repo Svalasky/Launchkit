@@ -35,6 +35,23 @@ export function loadProject(): StorageLoadResult {
     if (typeof parsed !== "object" || parsed === null || !("schemaVersion" in parsed) || typeof parsed.schemaVersion !== "number") {
       return { status: "invalid", message: "Saved project has no valid schema version." };
     }
+    if (parsed.schemaVersion === 1) {
+      const legacy = parsed as Record<string, unknown>;
+      const brand = legacy.brand as Record<string, unknown> | undefined;
+      const hero = legacy.hero as Record<string, unknown> | undefined;
+      const features = Array.isArray(legacy.features) ? legacy.features as Array<Record<string, unknown>> : [];
+      const migrated = projectConfigSchema.safeParse({
+        ...legacy,
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        brand: { ...brand, logoAssetId: undefined },
+        hero: { ...hero, imageAssetIds: [] },
+        features: features.map((feature) => ({ ...feature, imageAssetId: undefined })),
+        assets: [],
+        gallery: { enabled: false, items: [] },
+      });
+      if (!migrated.success) return { status: "invalid", message: "Saved project failed configuration validation." };
+      return { status: "valid", config: migrated.data };
+    }
     if (parsed.schemaVersion !== CURRENT_SCHEMA_VERSION) {
       return { status: "unsupported", version: parsed.schemaVersion };
     }
@@ -69,6 +86,17 @@ export function clearProject(): StorageSaveResult {
 }
 
 export function migrateProject(config: ProjectConfig): ProjectConfig {
-  // Future schema migrations belong here. No historical migration exists yet.
-  return config;
+  if (config.schemaVersion === 1) {
+    const legacy = config as ProjectConfig & { schemaVersion: 1 };
+    return projectConfigSchema.parse({
+      ...legacy,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      brand: { ...legacy.brand, logoAssetId: undefined },
+      hero: { ...legacy.hero, imageAssetIds: [] },
+      features: legacy.features.map((feature) => ({ ...feature, imageAssetId: undefined })),
+      assets: [],
+      gallery: { enabled: false, items: [] },
+    });
+  }
+  return projectConfigSchema.parse(config);
 }

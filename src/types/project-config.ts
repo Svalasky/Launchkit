@@ -11,6 +11,7 @@ export interface FeatureItem {
   title: string;
   description: string;
   icon: string;
+  imageAssetId?: string;
 }
 
 export interface PricingPlan {
@@ -37,6 +38,25 @@ export interface FAQItem {
   answer: string;
 }
 
+export type ImageAssetKind = "logo" | "hero" | "feature" | "gallery";
+
+export interface ImageAssetRef {
+  id: string;
+  filename: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
+  size: number;
+  kind: ImageAssetKind;
+  width: number;
+  height: number;
+}
+
+export interface GalleryItem {
+  id: string;
+  assetId: string;
+  title?: string;
+  caption?: string;
+}
+
 export interface ProjectConfig {
   schemaVersion: number;
   projectName: string;
@@ -46,6 +66,7 @@ export interface ProjectConfig {
     logoText: string;
     logoUrl?: string;
     copyright: string;
+    logoAssetId?: string;
   };
   theme: {
     primary: string;
@@ -68,10 +89,13 @@ export interface ProjectConfig {
     description: string;
     primaryCta: CallToAction;
     secondaryCta?: CallToAction;
+    imageAssetIds: string[];
   };
   features: FeatureItem[];
   socialProof: { title: string; brands: string[] };
   pricing: PricingPlan[];
   testimonials: Testimonial[];
   faqs: FAQItem[];
+  assets: ImageAssetRef[];
+  gallery: { enabled: boolean; items: GalleryItem[] };
 }

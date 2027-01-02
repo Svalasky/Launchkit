@@ -22,6 +22,8 @@ A downloadable archive containing:
 ### Project JSON
 A readable serialization of the project configuration, including schema version.
 
+Implemented as a validated `.json` download with an indented `ProjectConfig` payload. The generated file preserves template, content, theme, optional fields, enabled states, repeated-item IDs, and uploaded image bytes as base64. It excludes transient editor state and is not a JSON import format.
+
 ## 3. ZIP structure
 
 ```text
@@ -174,6 +176,12 @@ Exclude:
 - Internal runtime references.
 
 Use pretty-printed JSON.
+
+The filename uses the sanitized project name followed by `-project.json`. Empty or unsupported names fall back to `launchkit-project.json`. The download MIME type is `application/json;charset=utf-8`.
+
+## Image storage and portability
+
+ProjectConfig stores stable image metadata and IDs. Browser image bytes live in IndexedDB to avoid LocalStorage quota pressure. Each image is limited to 5 MB; all project images together are limited to 25 MB. JSON export embeds base64 bytes and refuses export if stored bytes are missing or fail integrity checks. ZIP export writes local files under `assets/` and uses relative paths. Schema v1 projects migrate to v2 with no images and a disabled empty gallery.
 
 ## 13. Acceptance tests
 

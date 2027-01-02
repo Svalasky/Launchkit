@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { clearProject, loadProject, migrateProject, saveProject } from "@/lib/storage/project-storage";
 import { useEditorStore } from "@/store/editor-store";
 import { useProjectStore } from "@/store/project-store";
+import { getAllImageAssetBlobs } from "@/lib/storage/asset-storage";
 
 const SAVE_DEBOUNCE_MS = 500;
 
@@ -16,10 +17,18 @@ export function ProjectPersistence() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const loaded = loadProject();
+    let loaded;
+    try {
+      loaded = loadProject();
+    } catch (error) {
+      setSaveStatus("failed", error instanceof Error ? error.message : "Project could not be loaded.");
+      return;
+    }
 
     if (loaded.status === "valid") {
-      useProjectStore.getState().hydrateProject(migrateProject(loaded.config));
+      const migrated = migrateProject(loaded.config);
+      useProjectStore.getState().hydrateProject(migrated);
+      if (loaded.config.schemaVersion !== migrated.schemaVersion) saveProject(migrated);
       setSaveStatus("saved");
     } else if (loaded.status === "missing") {
       setSaveStatus("ready");
@@ -39,8 +48,15 @@ export function ProjectPersistence() {
       if (timer) clearTimeout(timer);
       setSaveStatus("saving");
       timer = setTimeout(() => {
-        const result = saveProject(state.config);
-        setSaveStatus(result.ok ? "saved" : "failed", result.ok ? undefined : result.message);
+        void getAllImageAssetBlobs().then(async (blobs) => {
+          const missing = state.config.assets.filter((asset) => !blobs.has(asset.id));
+          if (missing.length) {
+            setSaveStatus("failed", `Missing image data: ${missing.map((asset) => asset.filename).join(", ")}. Replace missing images.`);
+            return;
+          }
+          const result = saveProject(state.config);
+          setSaveStatus(result.ok ? "saved" : "failed", result.ok ? undefined : result.message);
+        }).catch((error: unknown) => setSaveStatus("failed", error instanceof Error ? error.message : "Image storage could not be read."));
       }, SAVE_DEBOUNCE_MS);
     });
 

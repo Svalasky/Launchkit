@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type EditorPanel = "general" | "hero" | "features" | "socialProof" | "pricing" | "testimonials" | "faq" | "theme";
+export type EditorPanel = "general" | "hero" | "features" | "socialProof" | "pricing" | "testimonials" | "faq" | "gallery" | "theme";
 export type PreviewViewport = "desktop" | "tablet" | "mobile";
 export type SaveStatus = "loading" | "ready" | "saving" | "saved" | "failed" | "recovery";
 export type ExportStatus = "idle" | "exporting" | "success" | "error";

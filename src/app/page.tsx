@@ -15,6 +15,7 @@ const panels: Array<{ id: EditorPanelId; label: string; mark: string }> = [
   { id: "pricing", label: "Pricing", mark: "P" },
   { id: "testimonials", label: "Testimonials", mark: "T" },
   { id: "faq", label: "FAQ", mark: "?" },
+  { id: "gallery", label: "Gallery", mark: "▧" },
   { id: "theme", label: "Theme", mark: "◐" },
 ];
 

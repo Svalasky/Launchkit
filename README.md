@@ -17,6 +17,8 @@ MVP capabilities:
 - Desktop/tablet/mobile preview.
 - Local project persistence.
 - Static HTML/CSS/JavaScript ZIP export.
+- Editable project configuration JSON export.
+- Local image uploads and optional image carousel.
 
 LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend or paid API for MVP.
 
@@ -32,7 +34,7 @@ LAUNCHKIT is not a drag-and-drop website builder. It does not require a backend 
 
 ## Development status
 
-Phases 1–7 are implemented: application foundation, three templates, structured editing, responsive preview, local persistence, standalone website ZIP export, and browser-based product QA. JSON project export is not implemented.
+Phases 1–8 are implemented: application foundation, three templates, structured editing, responsive preview, local persistence, website ZIP and project JSON exports, image uploads, and gallery carousel. JSON import is not implemented.
 
 ## Local development
 
@@ -56,16 +58,20 @@ npm run test:browser
 
 The browser suite tests desktop (`1440 × 900`), tablet (`768 × 1024`), and mobile (`375 × 812`). Screenshot artifacts and traces are generated under `test-results/` and are not committed.
 
+## Project configuration JSON
+
+Choose **Export → Project Configuration JSON** to download the current validated project as an indented `.json` file. It embeds uploaded image bytes as base64 and excludes transient editor state. JSON import is not available. Images use IndexedDB, with a 5 MB per-image and 25 MB total project limit.
+
 ## Product workflow
 
 1. Select a template.
 2. Edit content.
 3. Customize theme.
 4. Preview responsive layouts.
-5. Export website ZIP.
-6. Deploy the extracted static website.
+5. Export a website ZIP or project configuration JSON.
+6. Deploy the extracted static website when exporting ZIP.
 
-The ZIP contains `launchkit-website/index.html`, `css/style.css`, `js/script.js`, and `README.txt`. Extract the archive, then open `index.html` or upload the folder to static hosting. External image URLs still require network access.
+The ZIP contains `launchkit-website/index.html`, `css/style.css`, `js/script.js`, `README.txt`, and local uploaded files under `assets/`. Extract the archive, then open `index.html` or upload the folder to static hosting. External image URLs still require network access. Project JSON embeds uploaded images for portability; LAUNCHKIT does not import JSON files.
 
 ## Known limitations
 

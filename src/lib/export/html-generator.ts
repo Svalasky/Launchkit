@@ -1,10 +1,18 @@
 import type { ProjectConfig, TemplateId } from "../../types/project-config.ts";
 import { escapeHtml, safeImageUrl, safeUrl } from "./escape.ts";
 
+function assetPath(config: ProjectConfig, id?: string): string | undefined {
+  const asset = config.assets.find((item) => item.id === id);
+  if (!asset) return undefined;
+  return `asset:${asset.id}`;
+}
+
 function brand(config: ProjectConfig): string {
-  const image = config.brand.logoUrl ? safeImageUrl(config.brand.logoUrl) : undefined;
-  const mark = image
-    ? `<img class="brand-logo" src="${image}" alt="${escapeHtml(config.brand.name)} logo">`
+  const local = assetPath(config, config.brand.logoAssetId);
+  const mark = local
+    ? `<img class="brand-logo" src="${escapeHtml(local)}" alt="${escapeHtml(config.brand.name)} logo">`
+    : config.brand.logoUrl
+      ? `<img class="brand-logo" src="${safeImageUrl(config.brand.logoUrl) ?? "#"}" alt="${escapeHtml(config.brand.name)} logo">`
     : `<span class="brand-wordmark">${escapeHtml(config.brand.logoText)}</span>`;
   return `<a class="brand" href="#top" aria-label="${escapeHtml(config.brand.name)} home">${mark}</a>`;
 }
@@ -27,7 +35,25 @@ function socialProof(config: ProjectConfig, studio = false): string {
 }
 
 function features(config: ProjectConfig, numbered = false): string {
-  return `<section class="section features-section" id="features"><div class="section-heading"><p class="eyebrow">A more considered way to work</p><h2>Space for what matters.</h2></div><div class="${numbered ? "feature-list" : "feature-grid"}">${config.features.map((feature, index) => `<article class="feature"><span class="feature-index">${numbered ? String(index + 1).padStart(2, "0") : escapeHtml(feature.icon)}</span><h3>${escapeHtml(feature.title)}</h3><p>${escapeHtml(feature.description)}</p></article>`).join("")}</div></section>`;
+  return `<section class="section features-section" id="features"><div class="section-heading"><p class="eyebrow">A more considered way to work</p><h2>Space for what matters.</h2></div><div class="${numbered ? "feature-list" : "feature-grid"}">${config.features.map((feature, index) => `<article class="feature"><span class="feature-index">${numbered ? String(index + 1).padStart(2, "0") : escapeHtml(feature.icon)}</span>${assetPath(config, feature.imageAssetId) ? `<img class="feature-image" src="${assetPath(config, feature.imageAssetId)}" alt="${escapeHtml(feature.title)}">` : ""}<h3>${escapeHtml(feature.title)}</h3><p>${escapeHtml(feature.description)}</p></article>`).join("")}</div></section>`;
+}
+
+function carousel(config: ProjectConfig, ids: string[], label: string, titles: Map<string, { title?: string; caption?: string }> = new Map()): string {
+  if (!ids.length) return "";
+  const slides = ids.map((id, index) => {
+    const path = assetPath(config, id);
+    if (!path) return "";
+    const text = titles.get(id);
+    return `<figure class="image-slide${index === 0 ? " is-active" : ""}"${index ? " hidden" : ""}><img src="${path}" alt="${escapeHtml(text?.title || label)}">${text?.title || text?.caption ? `<figcaption>${text.title ? `<strong>${escapeHtml(text.title)}</strong>` : ""}${text.caption ? `<span>${escapeHtml(text.caption)}</span>` : ""}</figcaption>` : ""}</figure>`;
+  }).join("");
+  if (!slides) return "";
+  return `<section class="image-carousel" aria-label="${escapeHtml(label)}" data-carousel><div class="image-carousel-slides">${slides}</div>${ids.length > 1 ? `<div class="image-carousel-controls"><button type="button" data-carousel-prev aria-label="Previous image">Previous</button>${ids.map((_, index) => `<button type="button" data-carousel-dot="${index}" aria-label="Show image ${index + 1}"${index === 0 ? " aria-current=\"true\"" : ""}></button>`).join("")}<button type="button" data-carousel-next aria-label="Next image">Next</button></div>` : ""}</section>`;
+}
+
+function projectImages(config: ProjectConfig): string {
+  const hero = carousel(config, config.hero.imageAssetIds, "Hero images");
+  const gallery = config.gallery.enabled ? carousel(config, config.gallery.items.map((item) => item.assetId), "Project gallery", new Map(config.gallery.items.map((item) => [item.assetId, item]))) : "";
+  return `${hero}${gallery}`;
 }
 
 function pricingCards(config: ProjectConfig): string {
@@ -55,7 +81,7 @@ function minimalist(config: ProjectConfig): string {
   const secondary = config.hero.secondaryCta
     ? `<a class="text-link" href="${safeUrl(config.hero.secondaryCta.url)}">${escapeHtml(config.hero.secondaryCta.label)}</a>` : "";
   const simplePlans = config.pricing.map((plan) => `<article><div><h3>${escapeHtml(plan.name)}</h3><p>${escapeHtml(plan.description)}</p></div><strong>${escapeHtml(plan.price)}<span> / ${escapeHtml(plan.period)}</span></strong></article>`).join("");
-  return `<main class="site site-minimal" id="top">${header(config, "minimalist")}<section class="minimal-hero"><p class="eyebrow">${escapeHtml(config.hero.eyebrow)}</p><h1>${escapeHtml(config.hero.headline)}</h1><p class="hero-description">${escapeHtml(config.hero.description)}</p><div class="hero-actions"><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${secondary}</div><div class="minimal-ornament" aria-hidden="true"><i></i><i></i><i></i></div></section>${socialProof(config)}${features(config, true)}${testimonials(config)}<section class="minimal-pricing-intro" id="pricing"><p class="eyebrow">Room to grow</p><h2>Simple plans.<br>Thoughtful progress.</h2><a class="text-link" href="#faq">See what fits your work <span aria-hidden="true">↗</span></a></section><section class="minimal-price-lines">${simplePlans}</section>${faq(config)}${footer(config)}</main>`;
+  return `<main class="site site-minimal" id="top">${header(config, "minimalist")}<section class="minimal-hero"><p class="eyebrow">${escapeHtml(config.hero.eyebrow)}</p><h1>${escapeHtml(config.hero.headline)}</h1><p class="hero-description">${escapeHtml(config.hero.description)}</p><div class="hero-actions"><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${secondary}</div><div class="minimal-ornament" aria-hidden="true"><i></i><i></i><i></i></div></section>${projectImages(config)}${socialProof(config)}${features(config, true)}${testimonials(config)}<section class="minimal-pricing-intro" id="pricing"><p class="eyebrow">Room to grow</p><h2>Simple plans.<br>Thoughtful progress.</h2><a class="text-link" href="#faq">See what fits your work <span aria-hidden="true">↗</span></a></section><section class="minimal-price-lines">${simplePlans}</section>${faq(config)}${footer(config)}</main>`;
 }
 
 function productMockup(config: ProjectConfig): string {
@@ -64,13 +90,13 @@ function productMockup(config: ProjectConfig): string {
 
 function modernSaas(config: ProjectConfig): string {
   const secondary = config.hero.secondaryCta ? `<a class="text-link" href="${safeUrl(config.hero.secondaryCta.url)}">${escapeHtml(config.hero.secondaryCta.label)}</a>` : "";
-  return `<main class="site site-saas" id="top">${header(config, "modern-saas")}<section class="saas-hero"><div class="saas-copy"><p class="eyebrow"><i></i>${escapeHtml(config.hero.eyebrow)}</p><h1>${escapeHtml(config.hero.headline)}</h1><p class="hero-description">${escapeHtml(config.hero.description)}</p><div class="hero-actions"><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${secondary}</div><small>No credit card required · Set up in minutes</small></div>${productMockup(config)}</section>${socialProof(config)}${features(config)}<div class="saas-testimonials">${testimonials(config)}</div>${pricing(config)}${faq(config)}${footer(config)}</main>`;
+  return `<main class="site site-saas" id="top">${header(config, "modern-saas")}<section class="saas-hero"><div class="saas-copy"><p class="eyebrow"><i></i>${escapeHtml(config.hero.eyebrow)}</p><h1>${escapeHtml(config.hero.headline)}</h1><p class="hero-description">${escapeHtml(config.hero.description)}</p><div class="hero-actions"><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${secondary}</div><small>No credit card required · Set up in minutes</small></div>${productMockup(config)}</section>${projectImages(config)}${socialProof(config)}${features(config)}<div class="saas-testimonials">${testimonials(config)}</div>${pricing(config)}${faq(config)}${footer(config)}</main>`;
 }
 
 function creativeStudio(config: ProjectConfig): string {
   const studioFeatures = config.features.map((feature, index) => `<article><span>${String(index + 1).padStart(2, "0")}</span><div><h3>${escapeHtml(feature.title)}</h3><p>${escapeHtml(feature.description)}</p></div><b aria-hidden="true">↗</b></article>`).join("");
   const studioPlans = config.pricing.map((plan) => `<article><span>${escapeHtml(plan.name)}</span><div><strong>${escapeHtml(plan.price)}</strong><small>${escapeHtml(plan.period)}</small></div><p>${escapeHtml(plan.description)}</p><a href="#contact" aria-label="${escapeHtml(plan.ctaLabel)} for ${escapeHtml(plan.name)}">${escapeHtml(plan.ctaLabel)} ↗</a><ul>${plan.features.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></article>`).join("");
-  return `<main class="site site-studio" id="top">${header(config, "creative-studio")}<section class="studio-hero"><div class="studio-kicker"><span>01</span><p>${escapeHtml(config.hero.eyebrow)}</p></div><div class="studio-hero-main"><h1>${escapeHtml(config.hero.headline)}</h1><div class="studio-hero-side"><span aria-hidden="true">✳</span><p>${escapeHtml(config.hero.description)}</p><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${config.hero.secondaryCta ? `<a class="text-link" href="${safeUrl(config.hero.secondaryCta.url)}">${escapeHtml(config.hero.secondaryCta.label)}</a>` : ""}</div></div><div class="studio-hero-bottom"><span>Strategy / Design / Direction</span><span>Made for meaningful work</span><span>Made for what’s next — ${new Date().getFullYear()}</span></div></section>${socialProof(config, true)}<section class="studio-features" id="features"><div class="studio-index">02 <span>What we believe</span></div><div><h2>Good work needs<br><em>good space.</em></h2><div class="studio-feature-list">${studioFeatures}</div></div></section><section class="studio-manifesto"><span>03 / A small reminder</span><p>Less noise.<br><em>More meaning.</em></p><span>Make space for the work only you can do.</span></section><section class="studio-pricing" id="pricing"><div class="studio-index">04 <span>Ways to begin</span></div><div><p class="eyebrow">A good place to start</p><h2>Choose your<br>own pace.</h2><div class="studio-price-list">${studioPlans}</div></div></section><div class="studio-testimonials"><span>05 / In their words</span>${testimonials(config)}</div>${faq(config)}${footer(config)}</main>`;
+  return `<main class="site site-studio" id="top">${header(config, "creative-studio")}<section class="studio-hero"><div class="studio-kicker"><span>01</span><p>${escapeHtml(config.hero.eyebrow)}</p></div><div class="studio-hero-main"><h1>${escapeHtml(config.hero.headline)}</h1><div class="studio-hero-side"><span aria-hidden="true">✳</span><p>${escapeHtml(config.hero.description)}</p><a class="button button-primary" href="${safeUrl(config.hero.primaryCta.url)}">${escapeHtml(config.hero.primaryCta.label)} <span aria-hidden="true">↗</span></a>${config.hero.secondaryCta ? `<a class="text-link" href="${safeUrl(config.hero.secondaryCta.url)}">${escapeHtml(config.hero.secondaryCta.label)}</a>` : ""}</div></div><div class="studio-hero-bottom"><span>Strategy / Design / Direction</span><span>Made for meaningful work</span><span>Made for what’s next — ${new Date().getFullYear()}</span></div></section>${projectImages(config)}${socialProof(config, true)}<section class="studio-features" id="features"><div class="studio-index">02 <span>What we believe</span></div><div><h2>Good work needs<br><em>good space.</em></h2><div class="studio-feature-list">${studioFeatures}</div></div></section><section class="studio-manifesto"><span>03 / A small reminder</span><p>Less noise.<br><em>More meaning.</em></p><span>Make space for the work only you can do.</span></section><section class="studio-pricing" id="pricing"><div class="studio-index">04 <span>Ways to begin</span></div><div><p class="eyebrow">A good place to start</p><h2>Choose your<br>own pace.</h2><div class="studio-price-list">${studioPlans}</div></div></section><div class="studio-testimonials"><span>05 / In their words</span>${testimonials(config)}</div>${faq(config)}${footer(config)}</main>`;
 }
 
 export function renderTemplateBody(config: ProjectConfig): string {
