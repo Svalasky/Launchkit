@@ -479,3 +479,46 @@ test("mobile layout has no horizontal overflow", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(overflow).toBe(false);
 });
+
+test("editor fields stay within sidebar and remain editable at all viewport sizes", async ({ page }, testInfo) => {
+  const longValue = "A long editable value that must stay inside the sidebar width";
+  const sizes = [
+    { width: 1440, height: 900, name: "desktop" },
+    { width: 768, height: 1024, name: "tablet" },
+    { width: 375, height: 812, name: "mobile" },
+  ];
+
+  for (const size of sizes) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    for (const panel of ["General", "Hero", "Features", "Social Proof", "Pricing", "Testimonials", "FAQ", "Gallery", "Theme"]) {
+      await page.getByRole("button", { name: panel, exact: true }).click();
+      if (panel === "General") {
+        const input = page.getByLabel("Brand name");
+        await input.fill(longValue);
+        await expect(input).toHaveValue(longValue);
+      }
+      if (panel === "Hero") {
+        const input = page.getByLabel("Headline");
+        await input.fill(longValue);
+        await expect(input).toHaveValue(longValue);
+      }
+      if (panel === "Features") {
+        const input = page.getByLabel("Title").first();
+        await input.fill(longValue);
+        await expect(input).toHaveValue(longValue);
+      }
+      const overflow = await page.evaluate(() => {
+        const sidebar = document.querySelector(".sidebar-content")!;
+        const bounds = sidebar.getBoundingClientRect();
+        const controls = [...sidebar.querySelectorAll("input:not([type=file]), textarea, select, .editor-field, .editor-group-fields, .editor-item-group")];
+        return controls.some((control) => {
+          const rect = control.getBoundingClientRect();
+          return rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
+        });
+      });
+      expect(overflow, `${panel} controls overflow sidebar at ${size.name}`).toBe(false);
+    }
+    await page.getByRole("button", { name: "Hero", exact: true }).click();
+    await page.screenshot({ path: testInfo.outputPath(`editor-sidebar-${size.name}.png`), animations: "disabled" });
+  }
+});
